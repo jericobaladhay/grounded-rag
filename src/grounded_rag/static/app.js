@@ -69,7 +69,7 @@ function renderAnswer(data) {
 async function ask(question) {
   $("ask-button").disabled = true;
   $("result").classList.add("hidden");
-  setStatus("Searching the documents and writing an answer. On a laptop CPU this takes 10 to 30 seconds.");
+  setStatus("Searching the documents and writing an answer. On a laptop CPU this takes 30 to 40 seconds.");
   try {
     const resp = await fetch("/api/ask", {
       method: "POST",
