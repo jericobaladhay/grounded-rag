@@ -8,3 +8,7 @@ wheels/
 
 # Virtual environments
 .venv
+
+
+# Built search index (recreate with: uv run grounded-rag index)
+data/index/
