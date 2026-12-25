@@ -60,9 +60,17 @@ flowchart LR
 
 ### Answers
 
-16 answerable questions, each checked for required facts (for example, "72 hours" or the exact fine range), plus 8 questions the documents cannot answer, which should be refused.
+16 answerable questions, each checked for required facts (for example, "72 hours" or the exact fine range), plus 8 questions the documents cannot answer, which should be refused. The unanswerable set includes near misses such as "What is the penalty for drunk driving in the Philippines?", a Philippine law question that these documents do not cover.
 
-ANSWER_RESULTS_TABLE
+| Metric | Result |
+|---|---|
+| Answer accuracy (16 answerable) | 100% |
+| Citation accuracy | 88% |
+| Correct refusals (8 unanswerable) | 100% |
+| False refusals | 0% |
+| Average latency (laptop CPU) | 36.3s |
+
+Both citation misses were correct answers that did not cite a page labeled as containing the fact: the 72-hour breach notification rule, and the right to receive personal data in an electronic format. Improving citation precision is the next target.
 
 Answers are checked by matching required facts, where each fact may be written several ways (for example, `72` or `seventy-two`). This is deterministic and easy to audit, but it can miss a correct answer phrased in an unexpected way. Using a second model as a judge would catch more phrasings at the cost of repeatability.
 
@@ -148,9 +156,9 @@ uv run pytest -v
 
 ## Limitations and roadmap
 
-- **Small model.** `llama3.2:3b` runs on a laptop CPU but sometimes misses details or phrases answers loosely. A larger model would likely raise answer accuracy.
-- **Slow on CPU.** Answers take 10 to 30 seconds without a GPU.
-- **Size-based chunks** can mix the end of one section with the start of the next. Splitting on section headings is a likely improvement.
+- **Citation precision.** The model sometimes states a correct fact but cites a different passage than the one containing it. Splitting chunks on section headings, so each chunk covers one provision, is the most likely fix.
+- **Small test sets.** 100% answer accuracy on 16 questions is encouraging but not proof of general accuracy. A larger, harder test set is planned.
+- **Slow on CPU.** Answers take about 36 seconds on average on a laptop CPU. A GPU or a hosted model would cut this to a few seconds.
 - **Vector search only.** Hybrid search (adding BM25 keyword matching) is planned and would be measured against the baseline above.
 - **English documents only**, and no streaming responses yet.
 
