@@ -1,4 +1,4 @@
-"""Command-line entry point: build the index, then search it."""
+"""Command-line entry point: build the index, search it, and answer questions."""
 
 import argparse
 import time
@@ -6,6 +6,7 @@ from pathlib import Path
 
 from grounded_rag.embeddings import embed
 from grounded_rag.evaluate import evaluate, format_report, load_cases
+from grounded_rag.generate import answer
 from grounded_rag.ingest import load_directory
 from grounded_rag.store import VectorStore
 
@@ -32,6 +33,16 @@ def search(question: str, k: int) -> None:
         print(chunk.text[:300] + ("..." if len(chunk.text) > 300 else ""))
 
 
+def ask(question: str) -> None:
+    result = answer(question, VectorStore.load(INDEX_DIR))
+    print(f"\n{result.text}\n")
+    if result.citations:
+        print("Sources:")
+        for c in result.citations:
+            print(f"  [{c.number}] {c.source}, page {c.page}")
+    print(f"\n({result.latency_ms / 1000:.1f}s)")
+
+
 def run_eval() -> None:
     store = VectorStore.load(INDEX_DIR)
     cases = load_cases(EVAL_FILE)
@@ -56,6 +67,8 @@ def main() -> None:
     )
     search_cmd.add_argument("question")
     search_cmd.add_argument("-k", type=int, default=3, help="number of results")
+    ask_cmd = commands.add_parser("ask", help="answer a question with citations")
+    ask_cmd.add_argument("question")
     commands.add_parser("eval", help="score retrieval against eval/retrieval.json")
 
     args = parser.parse_args()
@@ -63,5 +76,7 @@ def main() -> None:
         build_index()
     elif args.command == "search":
         search(args.question, args.k)
+    elif args.command == "ask":
+        ask(args.question)
     else:
         run_eval()
