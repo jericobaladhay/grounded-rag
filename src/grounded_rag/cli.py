@@ -5,7 +5,14 @@ import time
 from pathlib import Path
 
 from grounded_rag.embeddings import embed
-from grounded_rag.evaluate import evaluate, format_report, load_cases
+from grounded_rag.evaluate import (
+    evaluate,
+    evaluate_answers,
+    format_answer_report,
+    format_report,
+    load_answer_cases,
+    load_cases,
+)
 from grounded_rag.generate import answer
 from grounded_rag.ingest import load_directory
 from grounded_rag.store import VectorStore
@@ -13,6 +20,7 @@ from grounded_rag.store import VectorStore
 DOCS_DIR = Path("data/docs")
 INDEX_DIR = Path("data/index")
 EVAL_FILE = Path("eval/retrieval.json")
+ANSWER_EVAL_FILE = Path("eval/answers.json")
 
 
 def build_index() -> None:
@@ -58,6 +66,19 @@ def run_eval() -> None:
     print(format_report(report, label="Vector search"))
 
 
+def run_answer_eval() -> None:
+    store = VectorStore.load(INDEX_DIR)
+    cases = load_answer_cases(ANSWER_EVAL_FILE)
+    print(f"Answering {len(cases)} questions. This takes several minutes on a CPU.\n")
+
+    def progress(i: int, total: int, question: str) -> None:
+        print(f"  [{i}/{total}] {question}")
+
+    report = evaluate_answers(cases, lambda q: answer(q, store), on_progress=progress)
+    print()
+    print(format_answer_report(report))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="grounded-rag")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -70,6 +91,9 @@ def main() -> None:
     ask_cmd = commands.add_parser("ask", help="answer a question with citations")
     ask_cmd.add_argument("question")
     commands.add_parser("eval", help="score retrieval against eval/retrieval.json")
+    commands.add_parser(
+        "eval-answers", help="score generated answers against eval/answers.json"
+    )
 
     args = parser.parse_args()
     if args.command == "index":
@@ -78,5 +102,7 @@ def main() -> None:
         search(args.question, args.k)
     elif args.command == "ask":
         ask(args.question)
-    else:
+    elif args.command == "eval":
         run_eval()
+    else:
+        run_answer_eval()
